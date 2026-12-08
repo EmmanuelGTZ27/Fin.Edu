@@ -16,6 +16,17 @@ export const FIRM = {
   city: '',         // 'Durango, Dgo.'
 };
 
+// En la versión de Google Apps Script estos datos se escriben al inicio de
+// Code.gs (objeto DESPACHO) y llegan aquí como window.__DESPACHO__.
+const OVERRIDE = (typeof window !== 'undefined' && window.__DESPACHO__) || null;
+if (OVERRIDE && typeof OVERRIDE === 'object') {
+  const map = { telefono: 'phone', whatsapp: 'whatsapp', correo: 'email', sitio: 'website', ciudad: 'city' };
+  for (const [k, field] of Object.entries(map)) {
+    const v = OVERRIDE[k];
+    if (typeof v === 'string' && v.trim()) FIRM[field] = v.trim().slice(0, 120);
+  }
+}
+
 // Valores oficiales. Actualízalos cada año (UMA: INEGI en enero, vigente desde
 // el 1 de febrero; salario mínimo: CONASAMI, vigente desde el 1 de enero).
 export const LEGAL = {

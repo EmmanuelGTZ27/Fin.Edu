@@ -448,7 +448,14 @@ export function swipeToDelete(wrap, onDelete) {
   const W = 96;
   let s = null;
   let openX = 0;
-  const setX = (x) => { row.style.transform = x ? `translateX(${x}px)` : ''; };
+  let idle = 0;
+  // El fondo rojo solo aparece mientras la fila está desplazada (evita un filo rojo en las esquinas)
+  const setX = (x) => {
+    row.style.transform = x ? `translateX(${x}px)` : '';
+    clearTimeout(idle);
+    if (x) wrap.classList.add('swiping');
+    else idle = setTimeout(() => wrap.classList.remove('swiping'), 380);
+  };
   const close = () => { openX = 0; setX(0); };
   wrap.addEventListener('pointerdown', (e) => {
     if (e.button > 0 || e.target.closest('.swipe-del')) return;

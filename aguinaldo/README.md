@@ -2,22 +2,25 @@
 
 App web con aspecto y movimientos de app nativa de iPhone para que los clientes
 del despacho calculen el aguinaldo de sus trabajadores y obtengan un PDF
-membretado, listo para firmar.
+membretado, listo para firmar. Se comparte con un link (Google Apps Script) y
+no hay que instalar nada.
 
 ## Qué hace
 
-- **Inicio sencillo:** botón «Nuevo cálculo», lista «Mis cálculos» y aviso de
-  cuántos días faltan para el 20 de diciembre.
-- **Por cálculo:** negocio o patrón, RFC (opcional), ejercicio y días de
-  aguinaldo (mínimo 15, se puede subir).
-- **Por trabajador:** nombre, puesto, fecha de ingreso, salario y su
-  periodicidad (diario, semanal, catorcenal, quincenal o mensual). Opcionales:
-  faltas y fecha de baja.
-- **Resultado al instante:** aguinaldo de cada trabajador, total general y la
-  parte exenta y gravada de ISR.
-- **PDF tamaño carta:** membrete con el logotipo, 3 trabajadores en la primera
-  hoja y 4 en las siguientes, subtotal por hoja, resumen general, total con
-  importe en letra, notas con fundamento legal y líneas de firma.
+- **Tres pasos:** «Nuevo cálculo» (nombre del negocio) → «Agregar trabajador»
+  → «Descargar PDF». En inicio se ve cuántos días faltan para el 20 de diciembre.
+- **Por cálculo:** negocio o patrón, RFC (opcional), año y días de aguinaldo
+  (mínimo 15, se puede subir).
+- **Por trabajador:** nombre, fecha de ingreso y salario con su periodicidad
+  (diario, semanal, catorcenal, quincenal o mensual). En «Más datos
+  (opcional)»: puesto, faltas y fecha de baja. Avisa si el salario queda por
+  debajo del mínimo.
+- **Resultado al instante:** aguinaldo de cada trabajador mientras se captura y
+  total general.
+- **PDF tamaño carta, fondo blanco:** membrete con el logotipo, 3 trabajadores
+  en la primera hoja y 4 en las siguientes, subtotal por hoja, resumen general,
+  parte exenta y gravada de ISR, total con importe en letra, notas con
+  fundamento legal y líneas de firma.
 - Gestos de iPhone: hojas que se deslizan, deslizar para borrar con «Deshacer»,
   regresar deslizando desde la orilla, modo oscuro y vibración háptica.
 
@@ -48,36 +51,79 @@ Aguinaldo = salario diario × días de aguinaldo × días laborados ÷ días del
   30 × $117.31 = $3,519.30. Lo que excede es gravado.
 - **Fecha límite** (art. 87 LFT): antes del 20 de diciembre.
 
-Ejemplo: $9,000 al mes → $300 diarios × 15 días = **$4,500.00**.
-Si entró el 15 de junio (200 días laborados): $4,500 × 200 ÷ 365 = **$2,465.75**.
+Ejemplo: $10,500 al mes → $350 diarios × 15 días = **$5,250.00**.
+Si entró el 15 de junio (200 días laborados): $5,250 × 200 ÷ 365 = **$2,876.71**.
 
 La app no calcula la retención de ISR del gravado; solo separa ambas partes.
 
-## Instalar en el teléfono
+## Publicar con un link (Google Apps Script)
+
+Todo cabe en un solo archivo: [`apps-script/Code.gs`](apps-script/Code.gs).
+
+1. Entra a <https://script.google.com> con la cuenta de Google del despacho →
+   «Nuevo proyecto».
+2. Borra lo que trae `Código.gs` y pega **todo** `Code.gs`.
+3. (Opcional) Llena `DESPACHO` al inicio del archivo: teléfono, WhatsApp,
+   correo, sitio y ciudad. Salen en la app y al pie del PDF.
+4. Guarda. «Implementar» → «Nueva implementación» → tipo «Aplicación web» →
+   *Ejecutar como:* **Yo** · *Quién tiene acceso:* **Cualquier usuario** →
+   «Implementar».
+5. Copia la «URL de la aplicación web» (termina en `/exec`): ese es el link
+   para los clientes.
+
+Para cambiar los datos o pegar una versión nueva: guarda y luego
+«Implementar» → «Gestionar implementaciones» → editar (lápiz) → Versión
+«Nueva versión» → «Implementar». El link no cambia.
+
+Bueno saber:
+
+- El script no usa el correo, el Drive ni otros datos de la cuenta de Google:
+  solo entrega la página. Los datos de cada cliente se quedan en su navegador.
+- Google puede mostrar arriba un aviso gris («Esta aplicación la creó un
+  usuario de Google Apps Script»). Es normal y no afecta a la app.
+- El generador de PDF (jsPDF) se descarga de jsDelivr o, si falla, de unpkg,
+  verificado con su huella SRI. Se necesita internet para crear el PDF.
+- En el iPhone, «Compartir → Agregar a pantalla de inicio» deja un acceso
+  directo al link.
+
+Si cambias algo en `js/` o `css/`, vuelve a generar `Code.gs`
+(requiere Node 18 o más reciente):
+
+```bash
+cd aguinaldo
+npm install
+npm run build:gas   # escribe apps-script/Code.gs
+```
+
+`npm test` avisa si `Code.gs` quedó desactualizado.
+
+## Instalar en el teléfono (versión web propia)
+
+Si además publicas la carpeta en un sitio propio (ver «Publicar en un sitio
+web»), se puede instalar como app:
 
 - **iPhone (Safari):** botón Compartir → «Agregar a pantalla de inicio».
-- **Android (Chrome):** menú ⋮ → «Instalar app», o el botón que aparece en la app.
+- **Android (Chrome):** menú ⋮ → «Instalar app».
 
-Una vez instalada abre a pantalla completa y funciona sin internet.
+Así instalada abre a pantalla completa y funciona sin internet.
 
 ## Personalizar
 
-Todo está en [`js/config.js`](js/config.js):
-
 - **Datos de contacto del despacho** (teléfono, WhatsApp, correo, sitio web,
-  ciudad). Aparecen en la app y en el pie de cada hoja del PDF. Los campos
-  vacíos no se muestran.
-- **Valores de cada año:** agrega la UMA (la publica INEGI en enero y rige
-  desde el 1 de febrero) y el salario mínimo (CONASAMI, rige desde el 1 de
-  enero).
+  ciudad): en la versión de Apps Script se escriben en `DESPACHO`, al inicio de
+  `Code.gs`; en la versión web, en [`js/config.js`](js/config.js). Aparecen en
+  la app y en el pie de cada hoja del PDF. Los campos vacíos no se muestran.
+- **Valores de cada año** (en [`js/config.js`](js/config.js)): agrega la UMA
+  (la publica INEGI en enero y rige desde el 1 de febrero) y el salario mínimo
+  (CONASAMI, rige desde el 1 de enero). Después, vuelve a generar `Code.gs`.
 
-Después de publicar cualquier cambio, sube `VERSION` en [`sw.js`](sw.js)
-(por ejemplo, de `aguinaldo-v1` a `aguinaldo-v2`) para que los teléfonos que ya
-la instalaron descarguen la versión nueva.
+En la versión web, después de publicar cualquier cambio sube `VERSION` en
+[`sw.js`](sw.js) (por ejemplo, de `aguinaldo-v1` a `aguinaldo-v2`) para que los
+teléfonos que ya la instalaron descarguen la versión nueva.
 
-## Publicar
+## Publicar en un sitio web
 
-Es un sitio estático: basta servir la carpeta `aguinaldo/` por HTTPS
+También es un sitio estático: basta servir la carpeta `aguinaldo/` por HTTPS
 (GitHub Pages, Netlify, Cloudflare Pages o el hosting del despacho).
 
 Con GitHub Pages: *Settings → Pages → Deploy from a branch*, elegir la rama y la
@@ -92,7 +138,7 @@ Requiere Python 3 (servidor) y Node 18 o más reciente (pruebas).
 ```bash
 cd aguinaldo
 npm start    # abre http://localhost:8080
-npm test     # pruebas del motor de cálculo
+npm test     # pruebas del cálculo y de Code.gs
 ```
 
 ## Logotipo
@@ -122,7 +168,9 @@ En [`img/`](img) están las versiones en vector (SVG): horizontal
 | `js/brand.js` | Trazos del logotipo para la app y el PDF |
 | `sw.js`, `manifest.webmanifest` | Instalación y uso sin internet |
 | `vendor/` | jsPDF 4.2.1 (licencia MIT) |
-| `tests/` | Pruebas del cálculo |
+| `apps-script/` | Versión para Google Apps Script (generada) |
+| `tools/` | Generador de `Code.gs` |
+| `tests/` | Pruebas del cálculo y de `Code.gs` |
 
 ---
 

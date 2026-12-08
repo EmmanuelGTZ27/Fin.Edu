@@ -16,10 +16,19 @@ const BOTTOM = 255;       // límite inferior del contenido
 const CARD_H = 48;
 const CARD_GAP = 3.5;
 
+// Fondo siempre blanco: el azul petróleo se usa en textos, bordes y el logotipo.
 const C = {
-  petrol: '#0C3C4F', petrolSoft: '#E8F0F3', copper: '#B87333', ivory: '#F7F3EA',
-  ink: '#1D2A31', gray: '#5F6C74', gray2: '#8A959C', line: '#D6DDE1', zebra: '#F4F7F8', white: '#FFFFFF',
+  petrol: '#0C3C4F', copper: '#B87333', ivory: '#F7F3EA',
+  ink: '#1D2A31', gray: '#5F6C74', gray2: '#8A959C', line: '#D6DDE1', zebra: '#F6F7F8', white: '#FFFFFF',
 };
+
+/** Recuadro blanco con borde (sin relleno de color). */
+function box(doc, x, y, w, h, r, color = C.petrol, lw = 0.45) {
+  doc.setDrawColor(color);
+  doc.setLineWidth(lw);
+  doc.setFillColor(C.white);
+  doc.roundedRect(x, y, w, h, r, r, 'FD');
+}
 
 // ───────────────────────────────────────────── Trazos vectoriales del logo
 function drawPath(doc, d, tx, ty, s) {
@@ -111,13 +120,11 @@ function doubleRule(doc, x1, x2, y, color = C.copper, w = 0.32, gap = 0.85) {
 
 // ───────────────────────────────────────────── Estructura de la hoja
 function header(doc, calc, issued) {
-  doc.setFillColor(C.petrol);
-  doc.rect(0, 0, PW, 3.2, 'F');
   drawLockup(doc, M, 10, 13);
   text(doc, 'CÁLCULO DE AGUINALDO', PW - M, 15.2, { size: 10.5, bold: true, color: C.petrol, align: 'right', cs: 0.35 });
   text(doc, `Ejercicio ${calc.year}`, PW - M, 20.3, { size: 9, color: C.gray, align: 'right' });
   text(doc, `Emitido el ${dateLong(issued)}`, PW - M, 24.6, { size: 7.8, color: C.gray2, align: 'right' });
-  hline(doc, M, PW - M, 29.6, C.line, 0.25);
+  hline(doc, M, PW - M, 29.6, C.petrol, 0.35);
 }
 
 function footer(doc, page, pages) {
@@ -127,8 +134,6 @@ function footer(doc, page, pages) {
   const contact = [FIRM.phone && `Tel. ${FIRM.phone}`, FIRM.email, FIRM.website, FIRM.city].filter(Boolean).join('  ·  ');
   text(doc, contact || 'Documento informativo elaborado con la app de aguinaldo del despacho.', M, y + 9, { size: 7, color: C.gray });
   text(doc, `Página ${page} de ${pages}`, PW - M, y + 5, { size: 7.6, color: C.gray, align: 'right' });
-  doc.setFillColor(C.petrol);
-  doc.rect(0, PH - 2, PW, 2, 'F');
 }
 
 function clientBlock(doc, calc, t, validCount) {
@@ -153,19 +158,18 @@ function clientBlock(doc, calc, t, validCount) {
   if (calc.rfc) text(doc, `RFC: ${String(calc.rfc).toUpperCase()}`, M, after + 5.5, { size: 8.6, color: C.gray });
 
   const bx = PW - M - boxW;
-  doc.setFillColor(C.petrol);
-  doc.roundedRect(bx, 34.5, boxW, 25, 2.4, 2.4, 'F');
-  text(doc, 'TOTAL A PAGAR', bx + 5.5, 41, { size: 7, color: C.ivory, cs: 0.45 });
+  box(doc, bx, 34.5, boxW, 25, 2.4, C.petrol, 0.5);
+  text(doc, 'TOTAL A PAGAR', bx + 5.5, 41, { size: 7, color: C.gray, cs: 0.45 });
   const amt = money(t.total);
-  text(doc, amt, bx + 5.5, 49.2, { size: 17, bold: true, color: C.white });
-  const aw = width(doc, amt, 17, true);
+  const amtSize = width(doc, amt, 17, true) <= boxW - 11 ? 17 : 14.5;
+  text(doc, amt, bx + 5.5, 49.2, { size: amtSize, bold: true, color: C.petrol });
+  const aw = width(doc, amt, amtSize, true);
   doubleRule(doc, bx + 5.5, bx + 5.5 + Math.min(aw, boxW - 11), 51.2, C.copper, 0.35, 0.9);
-  text(doc, `${validCount} ${validCount === 1 ? 'trabajador' : 'trabajadores'}  ·  ${days(calc.days)} días de aguinaldo`, bx + 5.5, 56.6, { size: 7.4, color: C.ivory });
+  text(doc, `${validCount} ${validCount === 1 ? 'trabajador' : 'trabajadores'}  ·  ${days(calc.days)} días de aguinaldo`, bx + 5.5, 56.6, { size: 7.4, color: C.gray });
 
   // Parámetros
   const y = 64;
-  doc.setFillColor(C.petrolSoft);
-  doc.roundedRect(M, y, CW, 14, 2, 2, 'F');
+  box(doc, M, y, CW, 14, 2, C.line, 0.25);
   const cells = [
     ['Días de aguinaldo', `${days(calc.days)} días de salario`],
     ['Periodo del cálculo', `01/01/${calc.year} al 31/12/${calc.year}`],
@@ -189,9 +193,11 @@ function card(doc, y, idx, emp, r, calc, opt) {
   doc.roundedRect(x, y, CW, CARD_H, 2.4, 2.4, 'FD');
 
   // Encabezado: número, nombre, puesto, importe
-  doc.setFillColor(C.petrol);
-  doc.circle(x + 7.6, y + 8.4, 3.6, 'F');
-  text(doc, String(idx), x + 7.6, y + 9.65, { size: 7.6, bold: true, color: C.white, align: 'center' });
+  doc.setDrawColor(C.petrol);
+  doc.setLineWidth(0.4);
+  doc.setFillColor(C.white);
+  doc.circle(x + 7.6, y + 8.4, 3.6, 'FD');
+  text(doc, String(idx), x + 7.6, y + 9.65, { size: 7.6, bold: true, color: C.petrol, align: 'center' });
   const amt = money(r.amount);
   const aw = width(doc, amt, 15, true);
   const nameMax = CW - 14 - aw - 16;
@@ -253,13 +259,13 @@ function summary(doc, state, calc, t, rows, opt) {
     state.y += 9.5;
   };
   const head = () => {
-    doc.setFillColor(C.petrol);
-    doc.roundedRect(M, state.y, CW, headH, 1.4, 1.4, 'F');
+    hline(doc, M, PW - M, state.y, C.petrol, 0.35);
     let cx = M;
     for (const [label, w, a] of cols) {
-      text(doc, label, a === 'r' ? cx + w - 2 : cx + 2, state.y + 4.9, { size: 7.2, bold: true, color: C.ivory, align: a === 'r' ? 'right' : 'left' });
+      text(doc, label, a === 'r' ? cx + w - 2 : cx + 2, state.y + 4.9, { size: 7.2, bold: true, color: C.petrol, align: a === 'r' ? 'right' : 'left' });
       cx += w;
     }
+    hline(doc, M, PW - M, state.y + headH, C.petrol, 0.35);
     state.y += headH;
   };
 
@@ -335,14 +341,13 @@ function closing(doc, state, calc, t, rows, opt) {
   state.ensure(boxH + 7 + notesH + signH);
 
   const by = state.y;
-  doc.setFillColor(C.petrol);
-  doc.roundedRect(M, by, CW, boxH, 2.4, 2.4, 'F');
-  drawMark(doc, M + 5, by + 6, 17, { bg: null, fg: '#1F5A70', rule: '#7E5A3A' });
-  text(doc, 'TOTAL GENERAL DE AGUINALDO A PAGAR', textX, by + 8.4, { size: 7.4, color: C.ivory, cs: 0.45 });
-  text(doc, `${rows.length} ${rows.length === 1 ? 'trabajador' : 'trabajadores'}  ·  Ejercicio ${calc.year}`, PW - M - 6, by + 8.4, { size: 7.6, color: '#BFD3DA', align: 'right' });
-  text(doc, big, textX, by + 18.4, { size: 20, bold: true, color: C.white });
+  box(doc, M, by, CW, boxH, 2.4, C.petrol, 0.6);
+  drawMark(doc, M + 5, by + 6, 17, { bg: null, fg: '#DCE7EB', rule: '#EBD2B9' });
+  text(doc, 'TOTAL GENERAL DE AGUINALDO A PAGAR', textX, by + 8.4, { size: 7.4, color: C.gray, cs: 0.45 });
+  text(doc, `${rows.length} ${rows.length === 1 ? 'trabajador' : 'trabajadores'}  ·  Ejercicio ${calc.year}`, PW - M - 6, by + 8.4, { size: 7.6, color: C.gray, align: 'right' });
+  text(doc, big, textX, by + 18.4, { size: 20, bold: true, color: C.petrol });
   doubleRule(doc, textX, textX + width(doc, big, 20, true), by + 20.6, C.copper, 0.38, 1);
-  wordLines.forEach((l, i) => text(doc, l, textX, by + 25.6 + i * 3.3, { size: wordSize, color: C.ivory }));
+  wordLines.forEach((l, i) => text(doc, l, textX, by + 25.6 + i * 3.3, { size: wordSize, color: C.ink }));
   state.y = by + boxH + 7;
 
   text(doc, 'Notas y fundamento', M, state.y + 3, { size: 8.4, bold: true, color: C.petrol });
