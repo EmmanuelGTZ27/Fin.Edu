@@ -4,7 +4,7 @@
 import { FIRM, LEGAL } from './config.js';
 import { BRAND } from './brand.js';
 import { computeCalc, computeEmployee, daysToDeadline, PERIODS, exemptCap, umaFor, minWageFor } from './calc.js';
-import { money, days, dateShort, initials, parseMoney, moneyField, safeFilename, plural } from './format.js';
+import { money, days, dateShort, periodShort, initials, parseMoney, moneyField, safeFilename, plural } from './format.js';
 import * as store from './store.js';
 import {
   esc, el, $, $$, icon, markSVG, wordmarkSVG, haptic, countTo, initNav, push, back, popToRoot, current, screens,
@@ -202,11 +202,12 @@ function CalcScreen(id) {
       const sub = r.valid
         ? `Desde ${esc(dateShort(emp.start))}${emp.end ? ` · baja ${esc(dateShort(emp.end))}` : ''}`
         : esc(r.errors[0]);
+      const note = r.valid && r.prev ? `<span class="row-note">Incluye ${money(r.prev.amount)} pendiente de ${r.prev.year}</span>` : '';
       return `<div class="swipe" data-eid="${esc(emp.id)}">
         <button class="row with-avatar" data-act="edit-emp" data-id="${esc(c.id)}" data-eid="${esc(emp.id)}">
           <span class="avatar" style="--h:${hue(emp.name)}">${esc(initials(emp.name))}</span>
           <span class="row-main"><span class="row-title wrap">${esc(emp.name || 'Sin nombre')}</span>
-            <span class="row-line"><span class="row-sub ${r.valid ? '' : 'warn'}">${sub}</span><span class="row-amt ${r.valid ? '' : 'muted'}">${r.valid ? money(r.amount) : 'Incompleto'}</span></span></span>
+            <span class="row-line"><span class="row-sub ${r.valid ? '' : 'warn'}">${sub}</span><span class="row-amt ${r.valid ? '' : 'muted'}">${r.valid ? money(r.amount) : 'Incompleto'}</span></span>${note}</span>
           ${chev()}
         </button>
         <button class="swipe-del" aria-label="Eliminar ${esc(emp.name)}">${icon('trash', 20)}Eliminar</button>
@@ -346,18 +347,27 @@ function openEmpSheet(calc, emp) {
     absences: emp?.absences || 0,
     hasEnd: !!emp?.end,
     end: emp?.end || '',
+    prevPending: !!emp?.prevPending,
+    prevSalary: emp?.prevSalary ? Number(emp.prevSalary) || '' : '',
   };
   const initial = JSON.stringify(st);
   const y = calc.year;
+  const py = y - 1;
+  // El aguinaldo pendiente solo aplica si entró antes del año que se calcula
+  const prevApplies = () => !!st.start && st.start < `${y}-01-01`;
   const periodOpts = Object.entries(PERIODS).map(([k, p]) => ({ v: k, label: p.label }));
   const optional = !!(st.position || st.absences || st.hasEnd);
   const body = `
-    <div class="live" id="live" aria-live="polite"><div class="live-k">Aguinaldo</div><div class="live-v num" id="live-v">$0.00</div><div class="live-s" id="live-s">Completa los datos</div></div>
+    <div class="live" id="live" aria-live="polite"><div class="live-k" id="live-k">Aguinaldo ${y}</div><div class="live-v num" id="live-v">$0.00</div><div class="live-s" id="live-s">Completa los datos</div></div>
     <div class="group"><div class="list">
       <div class="field" data-f="name"><input class="input" id="e-name" placeholder="Nombre del trabajador" autocapitalize="words" autocomplete="off" enterkeyhint="next" maxlength="80" value="${esc(st.name)}"></div>
       <div class="field" data-f="start"><span class="lbl">Fecha de ingreso</span>${dateField('e-start', st.start, { min: '1950-01-01', max: `${y}-12-31` })}</div>
       <div class="field" data-f="salary"><span class="money"><span class="cur">$</span><input class="input" id="e-salary" inputmode="decimal" placeholder="Salario" autocomplete="off" enterkeyhint="done" value="${esc(moneyField(st.salary))}" aria-label="Salario"></span>${selectHTML('e-period', periodOpts, st.period, 'Cada cuánto se le paga')}</div>
     </div><div class="group-f" id="e-hint">Salario base, sin horas extra ni bonos.</div></div>
+    <div class="group" id="prev-group" ${prevApplies() ? '' : 'hidden'}><div class="list">
+      <div class="field"><label class="lbl wrap" for="e-prev">Aguinaldo pendiente de ${py}<small>Actívalo solo si no se le pagó en diciembre de ${py}. Se suma la parte proporcional.</small></label><input type="checkbox" class="switch" id="e-prev" role="switch" ${st.prevPending ? 'checked' : ''}></div>
+      <div class="field" id="prev-sal-row" ${st.prevPending ? '' : 'hidden'}><span class="lbl wrap">Salario en ${py}<small id="prev-sal-sub"></small></span><span class="pm"><span class="cur">$</span><input class="input" id="e-prev-salary" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="${esc(moneyField(st.salary) || '0.00')}" value="${esc(moneyField(st.prevSalary))}" aria-label="Salario en ${py}"></span></div>
+    </div><div class="group-f" id="prev-hint" ${st.prevPending ? '' : 'hidden'}></div></div>
     <button class="disclose" id="adv-btn" aria-expanded="${optional}" aria-controls="adv"><span>Más datos (opcional)</span>${icon('chev', 16, 2.4)}</button>
     <div class="collapse ${optional ? 'open' : ''}" id="adv"><div>
       <div class="group"><div class="list">
@@ -369,10 +379,14 @@ function openEmpSheet(calc, emp) {
     </div></div>
     ${isNew ? '' : `<div class="group"><div class="list"><button class="row danger" id="e-del">Eliminar trabajador</button></div></div>`}`;
 
-  const toEmp = () => ({
-    name: st.name.trim().replace(/\s+/g, ' '), position: st.position.trim(), start: st.start,
-    salary: Number(st.salary) || 0, period: st.period, absences: st.absences, end: st.hasEnd ? st.end : null,
-  });
+  const toEmp = () => {
+    const prev = st.prevPending && prevApplies();
+    return {
+      name: st.name.trim().replace(/\s+/g, ' '), position: st.position.trim(), start: st.start,
+      salary: Number(st.salary) || 0, period: st.period, absences: st.absences, end: st.hasEnd ? st.end : null,
+      prevPending: prev, prevSalary: prev && Number(st.prevSalary) > 0 ? Number(st.prevSalary) : null,
+    };
+  };
 
   openSheet({
     title: isNew ? 'Nuevo trabajador' : 'Editar trabajador',
@@ -388,7 +402,13 @@ function openEmpSheet(calc, emp) {
       const sal = $('#e-salary', b);
       const liveV = $('#live-v', b);
       const liveS = $('#live-s', b);
+      const liveK = $('#live-k', b);
       const live = $('#live', b);
+      const prevGroup = $('#prev-group', b);
+      const prevSw = $('#e-prev', b);
+      const prevSal = $('#e-prev-salary', b);
+      const prevHint = $('#prev-hint', b);
+      const showPrev = (on) => { $('#prev-sal-row', b).hidden = !on; prevHint.hidden = !on; };
       const adv = $('#adv-btn', b);
       const setAdv = (open) => {
         adv.setAttribute('aria-expanded', String(open));
@@ -405,16 +425,34 @@ function openEmpSheet(calc, emp) {
         else hintEl.textContent = 'Salario base, sin horas extra ni bonos.';
         hintEl.classList.toggle('warn', low);
         live.classList.toggle('dim', !r.valid);
+        liveK.textContent = r.prev ? `Aguinaldo ${y} + pendiente ${py}` : `Aguinaldo ${y}`;
         if (r.valid) {
           if (r.amount !== lastAmount) countTo(liveV, r.amount, money, lastAmount, 350);
           lastAmount = r.amount;
-          liveS.textContent = r.fullYear
-            ? `Año completo · ${days(r.propDays)} días de salario`
-            : `${r.worked} de ${r.daysInYear} días trabajados · ${days(r.propDays)} días de salario`;
+          // Periodo que se paga: del ingreso (o 1 de enero) al 31 de diciembre (o la baja)
+          const absent = r.absences ? ` · ${plural(r.absences, 'falta', 'faltas')}` : '';
+          liveS.innerHTML = r.prev
+            ? `${esc(periodShort(r.from, r.to))}${absent} · <b>${money(r.ordinary)}</b><br>${esc(periodShort(r.prev.from, r.prev.to))} · <b>${money(r.prev.amount)}</b>`
+            : `${esc(periodShort(r.from, r.to))}${absent} · ${days(r.propDays)} días de salario`;
         } else {
           liveV.textContent = money(0);
           lastAmount = 0;
           liveS.textContent = r.errors[0] || 'Completa los datos';
+        }
+        // Aguinaldo pendiente del año anterior
+        prevGroup.hidden = !prevApplies();
+        prevSal.placeholder = moneyField(st.salary) || '0.00';
+        $('#prev-sal-sub', b).textContent = `${PERIODS[st.period].label}. Si era el mismo, déjalo vacío.`;
+        if (st.prevPending && prevApplies()) {
+          const p = r.prev;
+          const pmw = minWageFor(py);
+          const lowPrev = !!(p && p.ownSalary && p.belowMin);
+          prevHint.textContent = !p
+            ? 'Completa el salario para calcularlo.'
+            : lowPrev
+              ? `Ojo: es menos que el salario mínimo ${py} (${money(pmw.value.general)} diarios).`
+              : `${periodShort(p.from, p.to)}: ${plural(p.worked, 'día', 'días')} trabajados = ${days(p.propDays)} días de salario → ${money(p.amount)}${p.ownSalary ? '' : ', con el salario actual'}.`;
+          prevHint.classList.toggle('warn', lowPrev);
         }
       };
       name.addEventListener('input', () => { st.name = name.value; update(); });
@@ -428,6 +466,15 @@ function openEmpSheet(calc, emp) {
       const startD = bindDate(b, 'e-start', (v) => { st.start = v; const endIn = $('#e-end', b); endIn.min = v && v > `${y}-01-01` ? v : `${y}-01-01`; update(); });
       const endD = bindDate(b, 'e-end', (v) => { st.end = v; update(); });
       bindStepper(b, 'abs', { get: () => st.absences, set: (v) => { st.absences = v; $('#abs-val', b).textContent = v; update(); }, min: 0, max: 366 });
+      prevSw.addEventListener('change', () => {
+        st.prevPending = prevSw.checked;
+        showPrev(st.prevPending);
+        haptic();
+        update();
+      });
+      prevSal.addEventListener('input', () => { const n = parseMoney(prevSal.value); st.prevSalary = Number.isFinite(n) && n > 0 ? n : ''; update(); });
+      prevSal.addEventListener('blur', () => { if (st.prevSalary) prevSal.value = moneyField(st.prevSalary); });
+      prevSal.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); prevSal.blur(); } });
       const hasEnd = $('#e-hasend', b);
       hasEnd.addEventListener('change', () => {
         st.hasEnd = hasEnd.checked;
@@ -482,8 +529,9 @@ function openEmpSheet(calc, emp) {
         if (!commit()) return;
         haptic('success');
         hud('Guardado');
-        Object.assign(st, { name: '', position: '', start: '', salary: '', absences: 0, hasEnd: false, end: '' });
+        Object.assign(st, { name: '', position: '', start: '', salary: '', absences: 0, hasEnd: false, end: '', prevPending: false, prevSalary: '' });
         name.value = ''; pos.value = ''; sal.value = '';
+        prevSw.checked = false; prevSal.value = ''; showPrev(false);
         $('#e-start', b).value = ''; startD.sync();
         $('#e-end', b).value = ''; endD.sync();
         hasEnd.checked = false; $('#end-row', b).hidden = true;
@@ -669,6 +717,11 @@ function openInfoSheet() {
       <span class="formula">Salario diario × días de aguinaldo × días trabajados ÷ 365</span>
       <p><b>Ejemplo:</b> gana $10,500 al mes, o sea $350 diarios. Año completo: $350 × 15 = <b>$5,250</b>. Si entró el 1 de julio (184 días): <b>$2,646.58</b>.</p>
       <p>Salario diario: mensual ÷ 30, quincenal ÷ 15, catorcenal ÷ 14 y semanal ÷ 7.</p>
+      <p>Solo cuentan los días del año que se paga: si entró antes, se cuenta desde el 1 de enero.</p>
+    </div>
+    <div class="prose">
+      <h4>¿Quedó pendiente el del año pasado?</h4>
+      <p>Si un trabajador entró, por ejemplo, en octubre de ${YEAR - 1} y no se le pagó aguinaldo ese diciembre, activa «Aguinaldo pendiente de ${YEAR - 1}» en sus datos. Se suma la parte proporcional de lo que trabajó en ${YEAR - 1} a su aguinaldo de ${YEAR}.</p>
     </div>
     <div class="prose">
       <h4>Impuesto (ISR)</h4>
@@ -692,7 +745,7 @@ function createExample() {
     employees: [
       { name: 'María Fernanda Ríos Salas', position: 'Encargada', start: `${y - 7}-08-12`, salary: 12000, period: 'mensual', absences: 0, end: null },
       { name: 'José Luis Herrera Campos', position: 'Cocinero', start: `${y - 3}-02-01`, salary: 2450, period: 'semanal', absences: 2, end: null },
-      { name: 'Ana Karen Soto Medina', position: 'Cajera', start: `${y}-03-16`, salary: 4800, period: 'quincenal', absences: 0, end: null },
+      { name: 'Ana Karen Soto Medina', position: 'Cajera', start: `${y - 1}-10-01`, salary: 4800, period: 'quincenal', absences: 0, end: null, prevPending: true },
       { name: 'Luis Ángel Ortiz Reyes', position: 'Mesero', start: `${y}-06-01`, salary: 330, period: 'diario', absences: 0, end: null },
       { name: 'Diana Paola Núñez Gil', position: 'Ayudante de cocina', start: `${y - 1}-11-03`, salary: 2205, period: 'semanal', absences: 0, end: `${y}-09-30` },
     ].map((e) => ({ id: store.uid('e'), ...e })),
@@ -735,7 +788,7 @@ const ACTIONS = {
     if (r === 'dup') {
       const copy = {
         ...JSON.parse(JSON.stringify(c)), id: store.uid('c'), year: c.year + 1, createdAt: Date.now(), updatedAt: Date.now(),
-        employees: c.employees.filter((e) => !e.end).map((e) => ({ ...e, id: store.uid('e'), absences: 0 })),
+        employees: c.employees.filter((e) => !e.end).map((e) => ({ ...e, id: store.uid('e'), absences: 0, prevPending: false, prevSalary: null })),
       };
       S.data.calcs.push(copy);
       save();

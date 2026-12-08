@@ -15,12 +15,20 @@ no hay que instalar nada.
   (diario, semanal, catorcenal, quincenal o mensual). En «Más datos
   (opcional)»: puesto, faltas y fecha de baja. Avisa si el salario queda por
   debajo del mínimo.
-- **Resultado al instante:** aguinaldo de cada trabajador mientras se captura y
-  total general.
+- **Aguinaldo pendiente del año anterior:** si el trabajador entró antes del año
+  que se calcula, aparece el interruptor «Aguinaldo pendiente de 2025»
+  (**apagado** por defecto). Se enciende solo cuando no se le pagó en diciembre
+  y se va a regularizar: suma la parte proporcional de ese año. Opcionalmente
+  se anota el salario que tenía entonces.
+- **Resultado al instante:** aguinaldo de cada trabajador mientras se captura,
+  con el **periodo que se paga** (del ingreso o el 1 de enero al 31 de
+  diciembre o la baja), y total general.
 - **PDF tamaño carta, fondo blanco:** membrete con el logotipo, 3 trabajadores
   en la primera hoja y 4 en las siguientes, subtotal por hoja, resumen general,
   parte exenta y gravada de ISR, total con importe en letra, notas con
-  fundamento legal y líneas de firma.
+  fundamento legal y líneas de firma. Cada tarjeta indica el periodo que se
+  paga y, si hay pendiente del año anterior, el desglose de ambos años (esas
+  tarjetas son un poco más altas, así que a veces caben 3 por hoja).
 - Gestos de iPhone: hojas que se deslizan, deslizar para borrar con «Deshacer»,
   regresar deslizando desde la orilla, modo oscuro y vibración háptica.
 
@@ -44,15 +52,33 @@ Aguinaldo = salario diario × días de aguinaldo × días laborados ÷ días del
 
 - **Salario diario** (art. 89 LFT): mensual ÷ 30, quincenal ÷ 15,
   catorcenal ÷ 14, semanal ÷ 7.
-- **Días laborados:** de la fecha de ingreso (o el 1 de enero) a la fecha de
-  baja (o el 31 de diciembre), contando ambos días, menos las faltas.
-  Año de 365 días, o 366 si es bisiesto.
-- **Exento de ISR** (art. 93, fr. XIV LISR): hasta 30 UMA. En 2026:
+- **Días laborados:** solo los del año que se paga, de la fecha de ingreso (o
+  el 1 de enero) a la fecha de baja (o el 31 de diciembre), contando ambos
+  días, menos las faltas. Aunque haya entrado en 2025, el aguinaldo 2026
+  cuenta solo 2026. Año de 365 días, o 366 si es bisiesto.
+- **Exento de ISR** (art. 93, fr. XIV LISR): hasta 30 UMA por lo que el
+  trabajador recibe en el año, incluido lo pendiente del año anterior. En 2026:
   30 × $117.31 = $3,519.30. Lo que excede es gravado.
 - **Fecha límite** (art. 87 LFT): antes del 20 de diciembre.
 
 Ejemplo: $10,500 al mes → $350 diarios × 15 días = **$5,250.00**.
 Si entró el 15 de junio (200 días laborados): $5,250 × 200 ÷ 365 = **$2,876.71**.
+
+### Aguinaldo pendiente del año anterior
+
+Con el interruptor encendido se suma la parte proporcional del año anterior
+con la misma fórmula: del ingreso (o el 1 de enero de ese año) al 31 de
+diciembre de ese año. Se usa el salario que se anote para ese año; si se deja
+vacío, el actual.
+
+Ejemplo: entró el 1 de octubre de 2025, gana $4,800 a la quincena ($320
+diarios) y no recibió aguinaldo en diciembre de 2025.
+
+- Aguinaldo 2026 (1 ene – 31 dic 2026): $320 × 15 = **$4,800.00**
+- Pendiente 2025 (1 oct – 31 dic 2025, 92 días): 15 × 92 ÷ 365 = 3.78 días
+  de salario × $320 = **$1,209.86**
+- Total en diciembre de 2026: **$6,009.86** (exento $3,519.30, gravado
+  $2,490.56)
 
 La app no calcula la retención de ISR del gravado; solo separa ambas partes.
 

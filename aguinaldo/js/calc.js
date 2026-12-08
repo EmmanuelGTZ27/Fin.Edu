@@ -75,8 +75,37 @@ function toInt(v) {
 }
 
 /**
+ * Aguinaldo pendiente del año anterior (regularización): la parte proporcional
+ * de lo laborado en ese año que no se pagó en su momento. Va de la fecha de
+ * ingreso (o el 1 de enero) al 31 de diciembre de ese año. Usa el salario de ese
+ * año si se capturó (prevSalary, misma periodicidad); si no, el salario actual.
+ */
+function previousYear(emp, year, start, end, sdNow, aguinaldoDays) {
+  const py = year - 1;
+  const pStart = dayNumber(`${py}-01-01`);
+  const pEnd = dayNumber(`${py}-12-31`);
+  if (start === null || start > pEnd) return null;
+  const from = Math.max(start, pStart);
+  const to = end !== null ? Math.min(end, pEnd) : pEnd;
+  if (to < from) return null;
+  const worked = to - from + 1;
+  const diy = daysInYear(py);
+  const own = dailySalary(emp.prevSalary, emp.period);
+  const sd = own > 0 ? own : sdNow;
+  const propDays = aguinaldoDays * Math.min(worked / diy, 1);
+  const mw = minWageFor(py);
+  return {
+    year: py, from: isoFromDay(from), to: isoFromDay(to), worked, daysInYear: diy, fullYear: worked >= diy,
+    propDays, sd, ownSalary: own > 0, belowMin: mw.year === py && sd + 0.004 < mw.value.general,
+    amount: round2(sd * propDays),
+  };
+}
+
+/**
  * Calcula el aguinaldo de un trabajador.
- * @param {object} emp  {name, start, end, salary, period, absences}
+ * El aguinaldo del ejercicio solo cuenta días de ese año. Si prevPending está
+ * activo, se suma además lo pendiente del año anterior (ver previousYear).
+ * @param {object} emp  {name, start, end, salary, period, absences, prevPending, prevSalary}
  * @param {object} calc {year, days}
  */
 export function computeEmployee(emp, calc) {
@@ -113,7 +142,11 @@ export function computeEmployee(emp, calc) {
   const fullYear = worked >= diy;
   const propDays = aguinaldoDays * ratio;
   const valid = errors.length === 0;
-  const amount = valid ? round2(sd * propDays) : 0;
+  const ordinary = valid ? round2(sd * propDays) : 0;
+  const prev = valid && emp.prevPending ? previousYear(emp, year, start, end, sd, aguinaldoDays) : null;
+  const amount = round2(ordinary + (prev ? prev.amount : 0));
+  // La exención de 30 UMA es por lo que se recibe en el año de calendario:
+  // incluye lo pendiente del año anterior que se paga en este.
   const cap = exemptCap(year);
   const exempt = round2(Math.min(amount, cap));
   const taxable = round2(amount - exempt);
@@ -131,7 +164,7 @@ export function computeEmployee(emp, calc) {
     from: isoFromDay(from), to: isoFromDay(to),
     calendarDays, absences, worked, daysInYear: diy,
     fullYear, ratio, propDays, aguinaldoDays,
-    amount, exempt, taxable,
+    ordinary, prev, amount, exempt, taxable,
   };
 }
 
@@ -152,11 +185,16 @@ export function computeCalc(calc) {
   const rows = (calc.employees || []).map((emp) => ({ emp, r: computeEmployee(emp, calc) }));
   const sum = (k) => round2(rows.reduce((a, x) => a + x.r[k], 0));
   const validRows = rows.filter((x) => x.r.valid);
+  const prevRows = rows.filter((x) => x.r.prev);
   return {
     rows,
     count: rows.length,
     validCount: validRows.length,
     total: sum('amount'),
+    ordinary: sum('ordinary'),
+    prevYear: Number(calc.year) - 1,
+    prevCount: prevRows.length,
+    prevTotal: round2(prevRows.reduce((a, x) => a + x.r.prev.amount, 0)),
     exempt: sum('exempt'),
     taxable: sum('taxable'),
     cap: exemptCap(calc.year),

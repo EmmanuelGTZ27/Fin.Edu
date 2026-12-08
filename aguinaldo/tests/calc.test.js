@@ -109,6 +109,49 @@ test('totales del cálculo', () => {
   assert.equal(t.taxable, 2461.4);
 });
 
+test('el aguinaldo del ejercicio solo cuenta días de ese año aunque haya entrado antes', () => {
+  const r = computeEmployee(emp({ start: '2025-10-01', salary: 9000, period: 'mensual' }), C26);
+  assert.equal(r.from, '2026-01-01');
+  assert.equal(r.to, '2026-12-31');
+  assert.equal(r.amount, 4500);
+  assert.equal(r.prev, null, 'apagado por defecto');
+});
+
+test('aguinaldo pendiente del año anterior: entró en octubre de 2025 y se regulariza en 2026', () => {
+  const r = computeEmployee(emp({ start: '2025-10-01', salary: 9000, period: 'mensual', prevPending: true }), C26);
+  assert.equal(r.ordinary, 4500);
+  assert.equal(r.prev.year, 2025);
+  assert.equal(r.prev.from, '2025-10-01');
+  assert.equal(r.prev.to, '2025-12-31');
+  assert.equal(r.prev.worked, 92);
+  assert.equal(r.prev.amount, 1134.25); // 300 × 15 × 92 ÷ 365
+  assert.equal(r.amount, 5634.25);
+  // La exención de 30 UMA aplica a lo que recibe en 2026, incluido el pendiente
+  assert.equal(r.exempt, 3519.3);
+  assert.equal(r.taxable, 2114.95);
+});
+
+test('pendiente del año anterior con el salario de ese año', () => {
+  const r = computeEmployee(emp({ start: '2025-10-01', salary: 9000, period: 'mensual', prevPending: true, prevSalary: 8364 }), C26);
+  assert.equal(r.prev.ownSalary, true);
+  assert.equal(r.prev.sd, 278.8);
+  assert.equal(r.prev.amount, 1054.09);
+  assert.equal(r.amount, 5554.09);
+});
+
+test('pendiente del año anterior: año completo, bisiesto y casos sin periodo', () => {
+  const full = computeEmployee(emp({ start: '2020-05-10', prevPending: true }), { year: 2025, days: 15 });
+  assert.equal(full.prev.worked, 366);
+  assert.equal(full.prev.amount, 4500);
+  assert.equal(computeEmployee(emp({ start: '2026-02-01', prevPending: true }), C26).prev, null);
+  assert.equal(computeEmployee(emp({ start: '', prevPending: true }), C26).prev, null);
+  const t = computeCalc({ ...C26, employees: [emp({ start: '2025-10-01', prevPending: true }), emp()] });
+  assert.equal(t.prevCount, 1);
+  assert.equal(t.prevTotal, 1134.25);
+  assert.equal(t.ordinary, 9000);
+  assert.equal(t.total, 10134.25);
+});
+
 test('tope exento y UMA por año', () => {
   assert.equal(exemptCap(2026), 3519.3);
   assert.equal(exemptCap(2025), 3394.2);

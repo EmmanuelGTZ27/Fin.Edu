@@ -41,6 +41,25 @@ export function dateNum(iso) {
   return p ? `${String(p.d).padStart(2, '0')}/${String(p.m).padStart(2, '0')}/${p.y}` : '';
 }
 
+/** Periodo corto: ('2026-04-01', '2026-12-31') → '1 abr – 31 dic 2026'. */
+export function periodShort(from, to) {
+  const a = parts(from);
+  const b = parts(to);
+  if (!a || !b) return '';
+  if (a.y !== b.y) return `${dateShort(from)} – ${dateShort(to)}`;
+  return `${a.d} ${MONTHS_SHORT[a.m - 1]} – ${b.d} ${MONTHS_SHORT[b.m - 1]} ${b.y}`;
+}
+
+/** Periodo con números: ('2026-04-01', '2026-12-31') → '01/04 – 31/12/2026'. */
+export function periodNum(from, to) {
+  const a = parts(from);
+  const b = parts(to);
+  if (!a || !b) return '';
+  if (a.y !== b.y) return `${dateNum(from)} – ${dateNum(to)}`;
+  const dm = (p) => `${String(p.d).padStart(2, '0')}/${String(p.m).padStart(2, '0')}`;
+  return `${dm(a)} – ${dm(b)}/${b.y}`;
+}
+
 /** Date → '8 de diciembre de 2026' */
 export function dateLong(date = new Date()) {
   return `${date.getDate()} de ${MONTHS[date.getMonth()]} de ${date.getFullYear()}`;
