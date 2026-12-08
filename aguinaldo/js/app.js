@@ -528,16 +528,40 @@ function openEmpSheet(calc, emp) {
 
 // ───────────────────────────────────────────── Hoja: PDF
 let jspdfPromise = null;
+// jsPDF: copia local (funciona sin internet). Respaldo: la misma versión desde
+// jsDelivr, verificada con su huella SRI. Si actualizas vendor/, actualiza ambas.
+const JSPDF_LOCAL = { src: 'vendor/jspdf.umd.min.js' };
+const JSPDF_CDN = {
+  src: 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js',
+  integrity: 'sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3',
+};
+
+function loadScript({ src, integrity }) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    if (integrity) { s.integrity = integrity; s.crossOrigin = 'anonymous'; }
+    s.onload = () => resolve();
+    s.onerror = () => { s.remove(); reject(new Error(src)); };
+    document.head.appendChild(s);
+  });
+}
+
 function loadJsPDF() {
   if (window.jspdf?.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
   if (!jspdfPromise) {
-    jspdfPromise = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = 'vendor/jspdf.umd.min.js';
-      s.onload = () => (window.jspdf?.jsPDF ? resolve(window.jspdf.jsPDF) : reject(new Error('jsPDF')));
-      s.onerror = () => { jspdfPromise = null; reject(new Error('No se pudo cargar el generador de PDF')); };
-      document.head.appendChild(s);
-    });
+    // En el visor de Claude solo se publica la app, sin la copia local.
+    const sources = HAS_CLAUDE && IN_FRAME ? [JSPDF_CDN, JSPDF_LOCAL] : [JSPDF_LOCAL, JSPDF_CDN];
+    jspdfPromise = (async () => {
+      for (const src of sources) {
+        try {
+          await loadScript(src);
+          if (window.jspdf?.jsPDF) return window.jspdf.jsPDF;
+        } catch { /* siguiente fuente */ }
+      }
+      jspdfPromise = null;
+      throw new Error('No se pudo cargar el generador de PDF');
+    })();
   }
   return jspdfPromise;
 }
