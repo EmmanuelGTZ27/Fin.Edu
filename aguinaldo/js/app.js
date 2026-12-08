@@ -649,8 +649,12 @@ function showPdfResult(sh, blob, filename, res) {
         const r = await dl.save({ filename, data: blob });
         if (r && r.status === 'saved') hud('Guardado');
       } catch (err) {
-        if (err && err.code === 'declined') return;
-        toast(err && err.code === 'host_unavailable' ? 'Esta app no puede guardar archivos; ábrela en un navegador.' : 'No se pudo guardar el PDF.');
+        const code = err && err.code;
+        if (code === 'declined') return;
+        toast({
+          host_unavailable: 'Esta app no puede guardar archivos; ábrela en un navegador.',
+          rate_limited: 'Espera un momento e inténtalo otra vez.',
+        }[code] || 'No se pudo guardar el PDF.');
       }
     } else if (act === 'share') {
       try { await navigator.share({ files: [file], title: filename }); } catch (err) { if (err && err.name !== 'AbortError') toast('No se pudo compartir. Prueba con Descargar.'); }
