@@ -85,6 +85,14 @@ diarios) y no recibió aguinaldo en diciembre de 2025.
 
 La app no calcula la retención de ISR del gravado; solo separa ambas partes.
 
+## Archivo HTML para abrir en el navegador
+
+[`dist/Aguinaldo-Gutierrez.html`](dist/Aguinaldo-Gutierrez.html) es la app
+completa en un solo archivo, con el generador de PDF incluido: se abre con
+doble clic en el navegador de una computadora y funciona sin internet. Los
+cálculos se guardan en ese navegador. Para que los clientes la usen desde el
+celular conviene el link de Google Apps Script.
+
 ## Publicar con un link (Google Apps Script)
 
 Todo cabe en un solo archivo: [`apps-script/Code.gs`](apps-script/Code.gs).
@@ -123,10 +131,10 @@ Si cambias algo en `js/` o `css/`, vuelve a generar `Code.gs`
 ```bash
 cd aguinaldo
 npm install
-npm run build:gas   # escribe apps-script/Code.gs y apps-script/publicar.html
+npm run build:gas   # escribe Code.gs, publicar.html y dist/Aguinaldo-Gutierrez.html
 ```
 
-`npm test` avisa si `Code.gs` o `publicar.html` quedaron desactualizados.
+`npm test` avisa si alguno de los tres quedó desactualizado.
 
 ## Instalar en el teléfono (versión web propia)
 
@@ -199,9 +207,10 @@ En [`img/`](img) están las versiones en vector (SVG): horizontal
 | `js/brand.js` | Trazos del logotipo para la app y el PDF |
 | `sw.js`, `manifest.webmanifest` | Instalación y uso sin internet |
 | `vendor/` | jsPDF 4.2.1 (licencia MIT) |
-| `apps-script/` | Versión para Google Apps Script (generada) |
-| `tools/` | Generador de `Code.gs` |
-| `tests/` | Pruebas del cálculo y de `Code.gs` |
+| `apps-script/` | Versión para Google Apps Script y página para publicarla (generadas) |
+| `dist/` | La app en un solo archivo HTML (generada) |
+| `tools/` | Generadores de `Code.gs`, `publicar.html` y el HTML |
+| `tests/` | Pruebas del cálculo y de los archivos generados |
 
 ---
 

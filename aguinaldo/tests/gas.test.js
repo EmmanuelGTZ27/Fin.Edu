@@ -75,3 +75,16 @@ test('publicar.html trae el mismo Code.gs para copiarlo', async () => {
   assert.equal(embedded, CODE, 'publicar.html está desactualizada: ejecuta «npm run build:gas»');
   assert.equal((page.match(/<\/textarea>/g) || []).length, 1, 'el código no debe cerrar el recuadro antes de tiempo');
 });
+
+test('dist/Aguinaldo-Gutierrez.html está al día y trae jsPDF', async () => {
+  const { buildStandaloneHtml, OUT_FILE } = await import('../tools/build-html.mjs');
+  const fresh = await buildStandaloneHtml(ROOT);
+  const disk = await readFile(OUT_FILE, 'utf8');
+  assert.equal(disk, fresh, 'el HTML está desactualizado: ejecuta «npm run build:gas»');
+  assert.ok(disk.startsWith('<!DOCTYPE html>'));
+  assert.match(disk, /<meta name="viewport" content="width=device-width/);
+  assert.ok(disk.includes('jsPDF - PDF Document creation from JavaScript'), 'falta jsPDF');
+  const parts = scripts(disk);
+  assert.equal(parts.length, 3, 'jsPDF, datos del despacho y la app');
+  for (const js of parts) assert.doesNotThrow(() => new vm.Script(js));
+});
