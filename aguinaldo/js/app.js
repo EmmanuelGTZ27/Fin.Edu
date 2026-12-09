@@ -149,9 +149,22 @@ function homeHTML() {
     <p class="privacy">${icon('lock', 14, 2.2)}<span>Tus datos se guardan solo en este dispositivo. Nadie más los ve.</span></p>`;
 }
 
+// ───────────────────────────────────────────── Tema: blanco por defecto, oscuro con el botón
+const theme = () => (S.data.prefs.theme === 'dark' ? 'dark' : 'light');
+function applyTheme() {
+  const t = theme();
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll('meta[name="theme-color"][media]').forEach((x) => x.remove());
+  let m = document.querySelector('meta[name="theme-color"]');
+  if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
+  m.content = t === 'dark' ? '#000000' : '#F2F2F7';
+  document.querySelectorAll('[data-act="theme"]').forEach((b) => { b.innerHTML = icon(t === 'dark' ? 'sun' : 'moon', 23); b.setAttribute('aria-label', t === 'dark' ? 'Poner en blanco' : 'Poner en oscuro'); });
+}
+const themeBtn = () => `<button class="nav-btn icon-btn" data-act="theme" aria-label="${theme() === 'dark' ? 'Poner en blanco' : 'Poner en oscuro'}">${icon(theme() === 'dark' ? 'sun' : 'moon', 23)}</button>`;
+
 function HomeScreen() {
   const node = el(`<section aria-label="Inicio">
-    <header class="navbar"><div class="nav-l"></div><div class="nav-t">Aguinaldo</div>
+    <header class="navbar"><div class="nav-l">${themeBtn()}</div><div class="nav-t">Aguinaldo</div>
       <div class="nav-r"><button class="nav-btn icon-btn" data-act="info" aria-label="Cómo se calcula">${icon('info', 24)}</button></div></header>
     <div class="scroll"><div class="content"></div></div>
   </section>`);
@@ -772,6 +785,7 @@ const ACTIONS = {
   back: () => back(),
   info: () => openInfoSheet(),
   'new-calc': () => openCalcSheet(),
+  theme: () => { S.data.prefs.theme = theme() === 'dark' ? 'light' : 'dark'; save(); applyTheme(); },
   'exit-new': () => exitAndNew(),
   'open-calc': (b) => push(CalcScreen(b.dataset.id)),
   'add-emp': (b) => { const c = findCalc(b.dataset.id); if (c) openEmpSheet(c); },
@@ -831,11 +845,12 @@ document.addEventListener('click', (e) => {
 
 // ───────────────────────────────────────────── Arranque
 function start() {
+  applyTheme();
   initNav(document.getElementById('nav'));
   trackKeyboard();
   push(HomeScreen(), { animate: false });
   store.requestPersistence();
-  store.onExternalChange(() => { S.data = store.load(); screens().forEach((s) => s.update && s.update()); });
+  store.onExternalChange(() => { S.data = store.load(); applyTheme(); screens().forEach((s) => s.update && s.update()); });
 
   // En el visor de Claude: guardar archivos mediante la capacidad "downloads"
   if (HAS_CLAUDE) {

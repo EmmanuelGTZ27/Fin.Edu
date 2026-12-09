@@ -1,6 +1,6 @@
 // Service worker: guarda la app en el teléfono para que funcione sin internet.
 // Al publicar cambios, incrementa VERSION para que los teléfonos descarguen la nueva versión.
-const VERSION = 'aguinaldo-v4';
+const VERSION = 'aguinaldo-v5';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'favicon.svg',
   'css/app.css',
