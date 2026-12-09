@@ -88,6 +88,8 @@ La app no calcula la retención de ISR del gravado; solo separa ambas partes.
 ## Publicar con un link (Google Apps Script)
 
 Todo cabe en un solo archivo: [`apps-script/Code.gs`](apps-script/Code.gs).
+La página [`apps-script/publicar.html`](apps-script/publicar.html) trae ese mismo
+código con un botón «Copiar código» y estos pasos explicados.
 
 1. Entra a <https://script.google.com> con la cuenta de Google del despacho →
    «Nuevo proyecto».
@@ -121,10 +123,10 @@ Si cambias algo en `js/` o `css/`, vuelve a generar `Code.gs`
 ```bash
 cd aguinaldo
 npm install
-npm run build:gas   # escribe apps-script/Code.gs
+npm run build:gas   # escribe apps-script/Code.gs y apps-script/publicar.html
 ```
 
-`npm test` avisa si `Code.gs` quedó desactualizado.
+`npm test` avisa si `Code.gs` o `publicar.html` quedaron desactualizados.
 
 ## Instalar en el teléfono (versión web propia)
 

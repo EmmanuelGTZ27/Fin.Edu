@@ -66,3 +66,12 @@ test('los datos del despacho no pueden romper el HTML', () => {
   vm.runInNewContext(scripts(out.html)[0], { window: win });
   assert.equal(win.__DESPACHO__.correo, '</script><script>alert(1)</script>');
 });
+
+test('publicar.html trae el mismo Code.gs para copiarlo', async () => {
+  const page = await readFile(join(ROOT, 'apps-script/publicar.html'), 'utf8');
+  const m = page.match(/<textarea id="code"[^>]*>([\s\S]*?)<\/textarea>/);
+  assert.ok(m, 'falta el recuadro con el código');
+  const embedded = m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  assert.equal(embedded, CODE, 'publicar.html está desactualizada: ejecuta «npm run build:gas»');
+  assert.equal((page.match(/<\/textarea>/g) || []).length, 1, 'el código no debe cerrar el recuadro antes de tiempo');
+});
