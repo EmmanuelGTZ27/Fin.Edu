@@ -53,7 +53,15 @@ export async function buildStandaloneHtml(root = ROOT) {
   // Las funciones de reemplazo evitan que «$&» y similares dentro de jsPDF se interpreten.
   const withHead = html.replace(charset, () => `${charset}\n${head}`);
   const at = withHead.indexOf('<script>');
-  return `${withHead.slice(0, at)}<script>${jspdf}</script>\n${withHead.slice(at)}`;
+  // Las vistas previas que no ejecutan JavaScript (por ejemplo, la de WhatsApp o
+  // Archivos en iPhone) muestran este aviso; en un navegador se quita al instante.
+  const fallback = `<div id="nojs" style="position:fixed;inset:0;z-index:2147483647;overflow:auto;background:#F2F2F7;padding:48px max(24px,calc(50% - 210px));font:16px/1.5 -apple-system,Helvetica,Arial,sans-serif;color:#1D2A31;text-align:center">
+<img src="data:image/svg+xml;base64,${icon}" width="72" height="72" alt="" style="border-radius:16px">
+<h1 style="font-size:22px;margin:16px 0 8px;color:#0C3C4F">Aguinaldo · Gutiérrez</h1>
+<p style="margin:0 0 12px">Esta vista previa no puede abrir la app. Ábrela desde el link que te compartió el despacho, o abre este archivo en un navegador (Safari, Chrome o Edge).</p>
+<p style="margin:0;color:#5F6C74" lang="zh-CN">此预览无法打开应用。请使用事务所提供的链接，或用浏览器（Safari、Chrome 或 Edge）打开此文件。</p>
+</div><script>document.getElementById('nojs').remove()</script>\n`;
+  return `${withHead.slice(0, at)}${fallback}<script>${jspdf}</script>\n${withHead.slice(at)}`;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {

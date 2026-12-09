@@ -85,6 +85,7 @@ test('dist/Aguinaldo-Gutierrez.html está al día y trae jsPDF', async () => {
   assert.match(disk, /<meta name="viewport" content="width=device-width/);
   assert.ok(disk.includes('jsPDF - PDF Document creation from JavaScript'), 'falta jsPDF');
   const parts = scripts(disk);
-  assert.equal(parts.length, 3, 'jsPDF, datos del despacho y la app');
+  assert.equal(parts.length, 4, 'aviso sin JavaScript, jsPDF, datos del despacho y la app');
+  assert.ok(disk.includes('id="nojs"'), 'falta el aviso para vistas previas sin JavaScript');
   for (const js of parts) assert.doesNotThrow(() => new vm.Script(js));
 });
