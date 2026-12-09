@@ -9,6 +9,9 @@ no hay que instalar nada.
 
 - **Tres pasos:** «Nuevo cálculo» (nombre del negocio) → «Agregar trabajador»
   → «Descargar PDF». En inicio se ve cuántos días faltan para el 20 de diciembre.
+- **Salir y abrir nueva solicitud:** botón al final de cada cálculo y en la
+  ventana de «PDF listo». Cierra el cálculo y abre uno nuevo; el anterior queda
+  guardado en Inicio (se borra deslizándolo a la izquierda).
 - **Por cálculo:** negocio o patrón, RFC (opcional), año y días de aguinaldo
   (mínimo 15, se puede subir).
 - **Por trabajador:** nombre, fecha de ingreso y salario con su periodicidad

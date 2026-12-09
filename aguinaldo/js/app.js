@@ -8,7 +8,7 @@ import { money, days, dateShort, periodShort, initials, parseMoney, moneyField, 
 import * as store from './store.js';
 import {
   esc, el, $, $$, icon, markSVG, wordmarkSVG, haptic, countTo, initNav, push, back, popToRoot, current, screens,
-  bindLargeTitle, openSheet, actionSheet, hud, toast, swipeToDelete, collapseRow, trackKeyboard,
+  bindLargeTitle, openSheet, actionSheet, hud, toast, swipeToDelete, collapseRow, trackKeyboard, topLayer, closeTopLayer,
 } from './kit.js';
 
 const S = { data: store.load(), downloads: null, downloadsReady: Promise.resolve(null) };
@@ -234,7 +234,10 @@ function CalcScreen(id) {
       </div>
       <div class="group"><div class="list">
         <button class="row" data-act="edit-calc" data-id="${esc(c.id)}"><span class="row-label">Datos del negocio</span><span class="row-value muted">${esc(c.rfc || '')}</span>${chev()}</button>
-      </div></div>`;
+      </div></div>
+      <div class="group"><div class="list">
+        <button class="row go" data-act="exit-new">${icon('exit', 20, 2)}Salir y abrir nueva solicitud</button>
+      </div><div class="group-f">Este cálculo queda guardado en Inicio.</div></div>`;
     $$('.swipe', content).forEach((w) => swipeToDelete(w, () => removeEmp(c, w.dataset.eid, w)));
     const totalNode = $('[data-total]', content);
     if (animate && shown !== null && shown !== t.total) countTo(totalNode, t.total, money, shown);
@@ -657,7 +660,7 @@ function openPdfResult(t, blob, filename, res) {
     left: false,
     right: { label: 'Listo' },
     body,
-    foot: primary + secondary,
+    foot: `${primary}${secondary}<button class="btn plain" data-act="exit-new">${icon('exit', 20, 2)}Salir y abrir nueva solicitud</button>`,
     onRight: (sh) => sh.close(),
     onClose: () => setTimeout(() => URL.revokeObjectURL(url), 60000),
     onMount(sh) {
@@ -755,11 +758,21 @@ function createExample() {
   return c;
 }
 
+// Salir del cálculo y abrir uno nuevo. El anterior no se borra: queda en Inicio.
+function exitAndNew() {
+  let moved = false;
+  while (topLayer()) { closeTopLayer(); moved = true; }
+  if (screens().length > 1) { popToRoot(); moved = true; }
+  current().update();
+  setTimeout(() => openCalcSheet(), moved ? 460 : 0);
+}
+
 // ───────────────────────────────────────────── Acciones globales
 const ACTIONS = {
   back: () => back(),
   info: () => openInfoSheet(),
   'new-calc': () => openCalcSheet(),
+  'exit-new': () => exitAndNew(),
   'open-calc': (b) => push(CalcScreen(b.dataset.id)),
   'add-emp': (b) => { const c = findCalc(b.dataset.id); if (c) openEmpSheet(c); },
   'edit-emp': (b) => { const c = findCalc(b.dataset.id); const e = c?.employees.find((x) => x.id === b.dataset.eid); if (e) openEmpSheet(c, e); },
