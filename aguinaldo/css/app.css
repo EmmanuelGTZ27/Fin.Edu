@@ -459,3 +459,10 @@ button.row:active, .row.tap:active { background: var(--cell-hl); transition: non
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Control segmentado (idioma del PDF) */
+.seg { display: flex; gap: 2px; padding: 2px; margin: 0 0; border-radius: 9px; background: var(--fill); }
+.seg button { flex: 1; min-height: 32px; border: 0; border-radius: 7px; background: transparent; color: var(--label); font: 500 14px/1 var(--font); letter-spacing: -.08px; cursor: pointer; transition: background .2s var(--ease), box-shadow .2s var(--ease); }
+.seg button[aria-checked="true"] { background: var(--cell); font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
+.seg button:focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
+:root[data-theme="dark"] .seg button[aria-checked="true"] { background: #636366; }

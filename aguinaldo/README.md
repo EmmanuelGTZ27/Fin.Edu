@@ -32,6 +32,12 @@ no hay que instalar nada.
   fundamento legal y líneas de firma. Cada tarjeta indica el periodo que se
   paga y, si hay pendiente del año anterior, el desglose de ambos años (esas
   tarjetas son un poco más altas, así que a veces caben 3 por hoja).
+- **PDF en tres idiomas:** en la ventana de «PDF listo» se elige Español,
+  English o 中文 y se descarga ese PDF; se puede descargar uno y luego otro.
+  Mismo cálculo y diseño; las fechas, el importe con letra y las notas van en
+  el idioma elegido, y en inglés y chino una nota aclara que la versión en
+  español es la que prevalece. El chino se dibuja con las fuentes chinas del
+  teléfono o la computadora (por eso ese PDF pesa más, alrededor de 1.5 MB).
 - Gestos de iPhone: hojas que se deslizan, deslizar para borrar con «Deshacer»,
   regresar deslizando desde la orilla, modo oscuro y vibración háptica.
 
@@ -201,6 +207,7 @@ En [`img/`](img) están las versiones en vector (SVG): horizontal
 | `js/kit.js` | Componentes estilo iOS: navegación, hojas, menús, avisos |
 | `js/calc.js` | Motor de cálculo (sin dependencias, con pruebas) |
 | `js/pdf.js` | Diseño del PDF |
+| `js/pdf-i18n.js` | Textos del PDF en español, inglés y chino |
 | `js/store.js` | Guardado local |
 | `js/format.js` | Formatos de moneda y fecha |
 | `js/config.js` | Datos del despacho y valores oficiales |

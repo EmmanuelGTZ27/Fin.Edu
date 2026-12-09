@@ -629,11 +629,14 @@ async function makePdf(calc, btn) {
   try {
     const JsPDF = await loadJsPDF();
     const { buildPdf } = await import('./pdf.js');
-    const res = buildPdf(JsPDF, calc, { signature: true, tax: true });
-    const blob = res.doc.output('blob');
-    const filename = `${safeFilename(`Aguinaldo ${calc.year} - ${calc.business}`)}.pdf`;
+    // El mismo cálculo en el idioma elegido (español, inglés o chino)
+    const build = (lang) => {
+      const res = buildPdf(JsPDF, calc, { signature: true, tax: true, lang });
+      const tag = lang === 'en' ? ' (EN)' : lang === 'zh' ? ' (ZH)' : '';
+      return { res, blob: res.doc.output('blob'), filename: `${safeFilename(`Aguinaldo ${calc.year} - ${calc.business}`)}${tag}.pdf` };
+    };
     haptic('success');
-    openPdfResult(t, blob, filename, res);
+    openPdfResult(t, build('es'), 'es', build);
   } catch {
     toast('No se pudo crear el PDF. Revisa tu conexión a internet e inténtalo otra vez.');
   } finally {
@@ -643,22 +646,36 @@ async function makePdf(calc, btn) {
   }
 }
 
-function openPdfResult(t, blob, filename, res) {
-  const url = URL.createObjectURL(blob);
-  const file = typeof File === 'function' ? new File([blob], filename, { type: 'application/pdf' }) : null;
-  const canShare = !IN_FRAME && !!(file && navigator.canShare && (() => { try { return navigator.canShare({ files: [file] }); } catch { return false; } })());
+const PDF_LANGS = [['es', 'Español'], ['en', 'English'], ['zh', '中文']];
+
+function openPdfResult(t, first, firstLang, build) {
+  // cur: el PDF que se muestra ahora; cambia al elegir otro idioma
+  const pack = (o, lang) => ({
+    ...o, lang,
+    url: URL.createObjectURL(o.blob),
+    file: typeof File === 'function' ? new File([o.blob], o.filename, { type: 'application/pdf' }) : null,
+  });
+  let cur = pack(first, firstLang);
+  const urls = [cur.url];
+  const canShare = !IN_FRAME && !!(cur.file && navigator.canShare && (() => { try { return navigator.canShare({ files: [cur.file] }); } catch { return false; } })());
   const viaClaude = !!S.downloads || (HAS_CLAUDE && IN_FRAME);
   const bad = t.rows.filter((x) => !x.r.valid);
-  const kb = Math.max(1, Math.round(blob.size / 1024));
+  const meta = () => `${plural(cur.res.pages, 'hoja', 'hojas')} · ${plural(cur.res.count, 'trabajador', 'trabajadores')} · ${Math.max(1, Math.round(cur.blob.size / 1024))} KB`;
   const lines = [24, 36, 48, 60, 72, 84].map((top, i) => `<i class="l" style="top:${top}px;right:${i % 3 === 2 ? 34 : 12}px"></i>`).join('');
+  const seg = PDF_LANGS.map(([c, n]) => `<button type="button" role="radio" data-lang="${c}" aria-checked="${c === cur.lang}" lang="${c === 'zh' ? 'zh-CN' : c}">${n}</button>`).join('');
   const body = `<div class="doc-ok">
       <div class="doc" aria-hidden="true">${lines}<span class="badge">${icon('check', 22, 3)}</span></div>
       <h3>PDF listo</h3>
-      <p>${esc(filename)}</p>
-      <p>${plural(res.pages, 'hoja', 'hojas')} · ${plural(res.count, 'trabajador', 'trabajadores')} · ${kb} KB</p>
+      <p data-name>${esc(cur.filename)}</p>
+      <p data-meta>${meta()}</p>
+    </div>
+    <div class="group">
+      <div class="group-h" id="pdf-lang-h">Idioma del PDF</div>
+      <div class="seg" role="radiogroup" aria-labelledby="pdf-lang-h">${seg}</div>
+      <div class="group-f">El cálculo es el mismo; solo cambia el idioma. Descarga uno y luego el otro si quieres los dos.</div>
     </div>
     <div class="group"><div class="list">
-      <div class="field"><span class="lbl">Total</span><span class="row-value strong">${money(res.total)}</span></div>
+      <div class="field"><span class="lbl">Total</span><span class="row-value strong">${money(cur.res.total)}</span></div>
     </div><div class="group-f">Imprímelo para que cada trabajador firme de recibido y guárdalo como comprobante de pago.</div></div>
     ${bad.length ? `<div class="note warn"><span class="ni">${icon('warn', 18)}</span><div><b>No se incluyó ${plural(bad.length, 'trabajador incompleto', 'trabajadores incompletos')}:</b> ${bad.map((x) => esc(x.emp.name || 'sin nombre')).join(', ')}.</div></div>` : ''}`;
   const primary = viaClaude
@@ -667,6 +684,7 @@ function openPdfResult(t, blob, filename, res) {
   const secondary = viaClaude || IN_FRAME ? ''
     : canShare ? `<button class="btn soft" data-pdf="share">${icon('share', 20)}Compartir</button>`
       : `<button class="btn soft" data-pdf="open">${icon('eye', 20)}Abrir PDF</button>`;
+  const LANG_WORD = { es: 'en español', en: 'en inglés', zh: 'en chino' };
 
   openSheet({
     title: 'PDF',
@@ -675,9 +693,36 @@ function openPdfResult(t, blob, filename, res) {
     body,
     foot: `${primary}${secondary}<button class="btn plain" data-act="exit-new">${icon('exit', 20, 2)}Salir y abrir nueva solicitud</button>`,
     onRight: (sh) => sh.close(),
-    onClose: () => setTimeout(() => URL.revokeObjectURL(url), 60000),
+    onClose: () => setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 60000),
     onMount(sh) {
+      const segEl = $('.seg', sh.node);
+      const setLang = (lang) => {
+        if (lang === cur.lang) return;
+        let o;
+        try { o = build(lang); } catch { toast('No se pudo crear el PDF en ese idioma.'); return; }
+        cur = pack(o, lang);
+        urls.push(cur.url);
+        segEl.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === lang)));
+        $('[data-name]', sh.node).textContent = cur.filename;
+        $('[data-meta]', sh.node).textContent = meta();
+        const btn = $('[data-pdf="save"], [data-pdf="download"]', sh.node);
+        if (btn) btn.lastChild.textContent = `${viaClaude ? 'Guardar' : 'Descargar'} PDF ${LANG_WORD[lang]}`;
+        haptic();
+      };
+      segEl.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-lang]');
+        if (b) setLang(b.dataset.lang);
+      });
+      segEl.addEventListener('keydown', (e) => {
+        if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+        const i = PDF_LANGS.findIndex(([c]) => c === cur.lang);
+        const n = PDF_LANGS[(i + (e.key === 'ArrowRight' ? 1 : PDF_LANGS.length - 1)) % PDF_LANGS.length][0];
+        setLang(n);
+        segEl.querySelector(`[data-lang="${n}"]`).focus();
+        e.preventDefault();
+      });
       $('.sheet-foot', sh.node).addEventListener('click', async (e) => {
+        const { blob, filename, url, file } = cur;
         const b = e.target.closest('[data-pdf]');
         if (!b) return;
         const act = b.dataset.pdf;
